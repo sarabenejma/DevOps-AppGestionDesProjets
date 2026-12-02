@@ -1,9 +1,8 @@
 pipeline {
     agent any
 
-    tools {
-        maven 'Maven'
-        jdk 'JDK21'
+    environment {
+        DOCKERHUB_USER = 'sarabennejma'
     }
 
     stages {
@@ -15,18 +14,28 @@ pipeline {
             }
         }
 
-        stage('Génération du livrable') {
+        stage('Build des images Docker') {
             steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests'
+                sh 'docker compose build'
+            }
+        }
+
+        stage('Push sur Docker Hub') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
+                                                  usernameVariable: 'DH_USER',
+                                                  passwordVariable: 'DH_PASS')]) {
+                    sh 'echo "$DH_PASS" | docker login -u "$DH_USER" --password-stdin'
+                    sh 'docker compose push backend frontend'
+                    sh 'docker logout'
                 }
             }
         }
-    }
 
-    post {
-        success {
-            archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
+        stage('Déploiement') {
+            steps {
+                sh 'docker compose up -d'
+            }
         }
     }
 }
