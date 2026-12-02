@@ -14,13 +14,13 @@ pipeline {
             }
         }
 
-        stage('Build des images Docker') {
+        stage("Création de l'image Docker") {
             steps {
                 sh 'docker compose build'
             }
         }
 
-        stage('Push sur Docker Hub') {
+        stage("Push de l'image sur Docker Hub") {
             steps {
                 withCredentials([usernamePassword(credentialsId: 'dockerhub-creds',
                                                   usernameVariable: 'DH_USER',
